@@ -1,5 +1,5 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import { ApiBody, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { CategoriesService } from './categories.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
@@ -9,8 +9,9 @@ export class CategoriesController {
   constructor(private readonly service: CategoriesService) {}
   @Post() @ApiOperation({ summary: 'Tạo nhóm từ vựng' }) @ApiBody({ type: CreateCategoryDto })
   create(@Body() dto: CreateCategoryDto) { return this.service.create(dto); }
-  @Get() @ApiOperation({ summary: 'Danh sách nhóm từ vựng' })
-  findAll() { return this.service.findAll(); }
+  @Get() @ApiOperation({ summary: 'Danh sách nhóm từ vựng (lọc theo deviceId)' })
+  @ApiQuery({ name: 'deviceId', required: false, type: String })
+  findAll(@Query('deviceId') deviceId?: string) { return this.service.findAll(deviceId); }
   @Get(':id') @ApiOperation({ summary: 'Chi tiết nhóm' }) @ApiParam({ name: 'id' })
   findOne(@Param('id') id: string) { return this.service.findOne(id); }
   @Patch(':id') @ApiOperation({ summary: 'Cập nhật nhóm' })

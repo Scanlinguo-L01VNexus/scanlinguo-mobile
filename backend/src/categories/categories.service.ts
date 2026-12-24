@@ -3,10 +3,14 @@ import { randomUUID } from 'node:crypto';
 import { JsonStore } from '../common/json-store';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
+import { stripUndefined } from '../common/strip-undefined';
 @Injectable()
 export class CategoriesService {
   constructor(private readonly store: JsonStore) {}
-  findAll() { return this.store.read().categories; }
+  findAll(deviceId?: string) {
+    const items = this.store.read().categories;
+    return deviceId ? items.filter(x => x.deviceId === deviceId) : items;
+  }
   findOne(id: string) {
     const item = this.store.read().categories.find(x => x.id === id);
     if (!item) throw new NotFoundException('Category not found');
@@ -20,7 +24,7 @@ export class CategoriesService {
   update(id: string, dto: UpdateCategoryDto) {
     const db = this.store.read(); const item = db.categories.find(x => x.id === id);
     if (!item) throw new NotFoundException('Category not found');
-    Object.assign(item, dto); this.store.write(db); return item;
+    Object.assign(item, stripUndefined(dto)); this.store.write(db); return item;
   }
   remove(id: string) {
     const db = this.store.read(); const index = db.categories.findIndex(x => x.id === id);
