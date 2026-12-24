@@ -1,4 +1,4 @@
-# Scanlinguo NestJS API — Assignment: 2 API collections
+# Scanlinguo NestJS API (v1.1.0)
 
 Backend riêng cho dự án **Scanlinguo** theo yêu cầu: **Develop and Deploy 2 API collections**, nộp **link Swagger Docs có thể test API trực tiếp**.
 
@@ -9,6 +9,17 @@ Backend riêng cho dự án **Scanlinguo** theo yêu cầu: **Develop and Deploy
 **Collection 2: Vocabulary** — `/api/vocabulary` (POST, GET, GET /:id, PATCH /:id, DELETE /:id). GET hỗ trợ query `categoryId`.
 
 Swagger: **`/docs`**. Kiểm tra server: `/api`.
+
+**Monitoring:** `POST /api/events` (app gửi lô sự kiện sử dụng ẩn danh, tên sự kiện nằm trong danh sách cho phép) và `GET /api/metrics?since=YYYY-MM-DD` (tỷ lệ hoàn thành tác vụ, tỷ lệ nhận diện thành công, thời gian tạo flashcard, số thiết bị quay lại, lỗi…).
+
+**v1.1.0:** sửa BUG-01 (PATCH xóa mất các trường không gửi lên), thêm `deviceId` cho category (lọc `GET /api/categories?deviceId=`), thêm `ipa`, `topic`, `reviewStatus` cho từ vựng, thêm e2e test.
+
+## Kiểm thử
+
+```bash
+npm test          # 11 e2e test (Jest + Supertest), mỗi test dùng thư mục dữ liệu tạm riêng
+npm run test:cov  # kèm báo cáo coverage (thư mục coverage/)
+```
 
 ## Chạy trên máy
 

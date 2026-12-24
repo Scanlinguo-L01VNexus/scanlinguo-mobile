@@ -1,0 +1,65 @@
+{
+  "expo": {
+    "name": "Scanlinguo",
+    "slug": "scanlinguo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.scanlinguo.app"
+    },
+    "android": {
+      "package": "com.scanlinguo.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#6A5AF5"
+      },
+      "permissions": ["android.permission.CAMERA"],
+      "blockedPermissions": ["android.permission.RECORD_AUDIO"],
+      "edgeToEdgeEnabled": true,
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Scanlinguo dùng camera để chụp đồ vật bạn muốn học từ vựng.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Scanlinguo cần chọn ảnh trong thư viện để nhận diện đồ vật.",
+          "microphonePermission": false
+        }
+      ],
+      "@sentry/react-native",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 24
+          }
+        }
+      ]
+    ],
+    "extra": {
+      "apiUrl": "https://scanlinguo-api.onrender.com",
+      "feedbackUrl": "https://github.com/Scanlinguo-L01VNexus/scanlinguo-mobile/issues/new",
+      "sentryDsn": ""
+    }
+  }
+}

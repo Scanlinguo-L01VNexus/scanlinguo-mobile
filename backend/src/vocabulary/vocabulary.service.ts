@@ -1,8 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { JsonStore } from '../common/json-store';
+import { JsonStore, Word } from '../common/json-store';
 import { CreateWordDto } from './dto/create-word.dto';
 import { UpdateWordDto } from './dto/update-word.dto';
+import { stripUndefined } from '../common/strip-undefined';
 @Injectable()
 export class VocabularyService {
   constructor(private readonly store: JsonStore) {}
@@ -21,14 +22,14 @@ export class VocabularyService {
   create(dto: CreateWordDto) {
     this.assertCategory(dto.categoryId);
     const db = this.store.read();
-    const item = { id: randomUUID(), ...dto, createdAt: new Date().toISOString() };
+    const item = { id: randomUUID(), ...stripUndefined(dto), createdAt: new Date().toISOString() } as Word;
     db.vocabulary.push(item); this.store.write(db); return item;
   }
   update(id: string, dto: UpdateWordDto) {
     if (dto.categoryId) this.assertCategory(dto.categoryId);
     const db = this.store.read(); const item = db.vocabulary.find(x => x.id === id);
     if (!item) throw new NotFoundException('Vocabulary word not found');
-    Object.assign(item, dto); this.store.write(db); return item;
+    Object.assign(item, stripUndefined(dto), { updatedAt: new Date().toISOString() }); this.store.write(db); return item;
   }
   remove(id: string) {
     const db = this.store.read(); const index = db.vocabulary.findIndex(x => x.id === id);
