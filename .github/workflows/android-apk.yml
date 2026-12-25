@@ -1,0 +1,86 @@
+name: Android APK
+
+# Build APK release cho Android (minSdk 24, chạy trên Android 13 / API 33).
+# - Push lên main: build và đính kèm APK vào tab Actions (artifact).
+# - Push tag v* (ví dụ v1.0.0): build và tạo GitHub Release kèm file APK để người dùng tải.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths: ['mobile/**', '.github/workflows/android-apk.yml']
+  pull_request:
+    paths: ['mobile/**', '.github/workflows/android-apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # Runner ubuntu-latest đã cài sẵn Android SDK (biến ANDROID_HOME).
+      # Không dùng android-actions/setup-android vì action này cài gói 'tools' đã bị Google gỡ bỏ.
+      - name: Accept Android SDK licenses
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          SDKMANAGER=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck & unit tests
+        run: |
+          npx tsc --noEmit
+          npm test -- --ci
+
+      - name: Generate native Android project (Expo prebuild)
+        run: npx expo prebuild --platform android --no-install --clean
+
+      - name: Build release APK
+        working-directory: mobile/android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
+
+      - name: Rename APK
+        id: apk
+        run: |
+          VERSION=$(node -p "require('./app.json').expo.version")
+          NAME="Scanlinguo-v${VERSION}-${GITHUB_SHA::7}.apk"
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then NAME="Scanlinguo-${GITHUB_REF_NAME}.apk"; fi
+          cp android/app/build/outputs/apk/release/app-release.apk "$NAME"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          ls -lh "$NAME"
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: scanlinguo-apk
+          path: mobile/${{ steps.apk.outputs.name }}
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: mobile/${{ steps.apk.outputs.name }}
+          generate_release_notes: true
