@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.scanlinguo'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.objectlabeler"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+dependencies {
+  // Google ML Kit Image Labeling – mô hình cơ sở ~400 nhãn, được đóng gói sẵn trong APK, chạy offline
+  implementation 'com.google.mlkit:image-labeling:17.0.9'
+}

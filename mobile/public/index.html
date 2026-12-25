@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <!-- viewport-fit=cover: cho phép đọc env(safe-area-inset-*) để né thanh Home / thanh công cụ Safari trên iPhone -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, shrink-to-fit=no" />
+    <meta name="theme-color" content="#FAFAFD" />
+    <!-- Thêm vào Màn hình chính trên iPhone -> mở toàn màn hình như ứng dụng, không có thanh địa chỉ -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Scanlinguo" />
+    <title>%WEB_TITLE%</title>
+    <style id="expo-reset">
+      /* 100dvh = chiều cao phần nhìn thấy (trừ thanh công cụ trình duyệt); 100% là dự phòng cho trình duyệt cũ.
+         Dùng 100% (= 100vh trên iOS) làm thanh tab bị thanh công cụ Safari che mất phần dưới. */
+      html,
+      body {
+        height: 100%;
+        height: 100dvh;
+        margin: 0;
+        background: #FAFAFD;
+      }
+      body {
+        overflow: hidden;
+        overscroll-behavior: none;
+      }
+      /* Edge tự thêm nút "hiện mật khẩu" vào ô mật khẩu -> trùng với nút con mắt của app */
+      input::-ms-reveal,
+      input::-ms-clear {
+        display: none;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        height: 100dvh;
+        flex: 1;
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript>Bạn cần bật JavaScript để chạy Scanlinguo.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

@@ -12,3 +12,9 @@ services:
         value: "22"
       - key: NODE_ENV
         value: production
+      # Khóa ký JWT: Render tự sinh chuỗi ngẫu nhiên khi tạo service
+      - key: JWT_SECRET
+        generateValue: true
+      # Chuỗi kết nối MongoDB Atlas, nhập tay trong Render > Environment (không commit lên git)
+      - key: MONGODB_URI
+        sync: false
