@@ -100,8 +100,9 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm },
   search: { marginHorizontal: spacing.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 11, fontSize: 15 },
   chips: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
-  list: { paddingHorizontal: spacing.lg, paddingBottom: 160, flexGrow: 1 },
+  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, flexGrow: 1 },
   row: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm, padding: 12 },
   thumb: { width: 52, height: 52, borderRadius: radius.sm, backgroundColor: colors.primarySoft },
-  footer: { position: 'absolute', left: spacing.lg, right: spacing.lg, bottom: 96 },
+  // Nằm dưới danh sách (không đè lên thẻ); paddingBottom chừa chỗ cho nút Quét nhô lên khỏi thanh tab
+  footer: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: 28 },
 });

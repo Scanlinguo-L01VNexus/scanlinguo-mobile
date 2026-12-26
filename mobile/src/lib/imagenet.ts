@@ -5,8 +5,8 @@
  */
 import { IMAGENET_CLASSES } from '@tensorflow-models/mobilenet/dist/imagenet_classes';
 
-const MAP: Record<string, string> = {};
-const add = (word: string, names: string[]) => names.forEach(n => { MAP[n.toLowerCase()] = word; });
+export const IMAGENET_MAP: Record<string, string> = {};
+const add = (word: string, names: string[]) => names.forEach(n => { IMAGENET_MAP[n.toLowerCase()] = word; });
 
 add('Pen', ['ballpoint', 'fountain pen', 'quill']);
 add('Bottle', ['water bottle', 'pop bottle', 'beer bottle', 'wine bottle', 'pill bottle', 'water jug']);
@@ -52,12 +52,43 @@ add('Jacket', ['cardigan', 'trench coat', 'fur coat', 'lab coat', 'suit']);
 add('Glasses', ['sunglasses', 'sunglass']);
 add('Pizza', ['pizza']);
 add('Bread', ['french loaf', 'bagel']);
-add('Fruit', ['orange', 'banana', 'granny smith', 'lemon', 'strawberry', 'pineapple']);
+add('Fruit', ['granny smith', 'pineapple', 'pomegranate', 'fig', 'jackfruit', 'custard apple']);
 add('Vegetable', ['broccoli', 'head cabbage', 'cucumber', 'bell pepper', 'mushroom']);
 add('Coffee', ['espresso']);
 add('Plant', ['pot']);
 add('Flower', ['daisy']);
 add('Cat', ['tabby', 'tiger cat', 'persian cat', 'siamese cat', 'egyptian cat']);
+add('Vase', ['vase']);
+add('Candle', ['candle']);
+add('Fan', ['electric fan']);
+add('Refrigerator', ['refrigerator']);
+add('Microwave', ['microwave']);
+add('Teapot', ['teapot']);
+add('Pan', ['frying pan', 'wok']);
+add('Sink', ['washbasin']);
+add('Eraser', ['rubber eraser']);
+add('Ruler', ['rule']);
+add('Guitar', ['acoustic guitar', 'electric guitar']);
+add('Piano', ['grand piano', 'upright']);
+add('Speaker', ['loudspeaker']);
+add('Remote control', ['remote control']);
+add('Microphone', ['microphone']);
+add('Bus', ['school bus', 'minibus', 'trolleybus']);
+add('Train', ['bullet train', 'electric locomotive', 'steam locomotive', 'passenger car']);
+add('Airplane', ['airliner']);
+add('Boat', ['lifeboat', 'speedboat', 'canoe', 'yawl']);
+add('Butterfly', ['admiral', 'ringlet', 'monarch', 'cabbage butterfly', 'sulphur butterfly', 'lycaenid']);
+add('Horse', ['sorrel']);
+add('Turtle', ['loggerhead', 'leatherback turtle', 'mud turtle', 'terrapin', 'box turtle']);
+add('Rabbit', ['wood rabbit', 'hare', 'angora']);
+add('Banana', ['banana']);
+add('Orange', ['orange']);
+add('Lemon', ['lemon']);
+add('Strawberry', ['strawberry']);
+add('Ice cream', ['ice cream', 'ice lolly']);
+add('Hamburger', ['cheeseburger']);
+add('Sock', ['sock']);
+add('Wallet', ['wallet']);
 
 const INDEX_BY_NAME = new Map<string, number>(
   Object.entries(IMAGENET_CLASSES).map(([i, name]) => [name as string, Number(i)]),
@@ -66,7 +97,7 @@ const INDEX_BY_NAME = new Map<string, number>(
 /** Lớp ImageNet -> nhãn: từ trong từ điển nếu ánh xạ được, nếu không thì tên lớp (để báo "Có thể là: …"). */
 export function imagenetToLabel(className: string): string {
   const first = className.split(',')[0].trim();
-  const mapped = MAP[first.toLowerCase()];
+  const mapped = IMAGENET_MAP[first.toLowerCase()];
   if (mapped) return mapped;
   const idx = INDEX_BY_NAME.get(className);
   if (idx !== undefined) {

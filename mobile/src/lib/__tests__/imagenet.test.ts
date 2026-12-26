@@ -1,5 +1,6 @@
 import { DICTIONARY } from '../../data/dictionary';
-import { imagenetToLabel, predictionsToLabels } from '../imagenet';
+import { IMAGENET_CLASSES } from '@tensorflow-models/mobilenet/dist/imagenet_classes';
+import { IMAGENET_MAP, imagenetToLabel, predictionsToLabels } from '../imagenet';
 import { matchLabels } from '../matching';
 
 describe('ImageNet -> Scanlinguo (bản web)', () => {
@@ -26,6 +27,20 @@ describe('ImageNet -> Scanlinguo (bản web)', () => {
     }
     const r = matchLabels(predictionsToLabels([{ className: 'ballpoint, ballpoint pen, ballpen, Biro', probability: 0.71 }]));
     expect(r.kind === 'match' && r.best.entry.id).toBe('pen');
+  });
+
+  it('every ImageNet name in the map is real and points to a dictionary word', () => {
+    const real = new Set(Object.values(IMAGENET_CLASSES).map(c => String(c).split(',')[0].trim().toLowerCase()));
+    const words = new Set(DICTIONARY.map(d => d.word));
+    for (const [name, word] of Object.entries(IMAGENET_MAP)) {
+      expect([name, real.has(name)]).toEqual([name, true]);
+      expect([word, words.has(word)]).toEqual([word, true]);
+    }
+  });
+
+  it('recognizes specific fruits instead of the general word Fruit', () => {
+    const r = matchLabels(predictionsToLabels([{ className: 'banana', probability: 0.9 }]));
+    expect(r.kind === 'match' && r.best.entry.id).toBe('banana');
   });
 
   it('keeps unknown classes as "Có thể là …" candidates', () => {
