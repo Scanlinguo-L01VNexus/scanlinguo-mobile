@@ -1,10 +1,11 @@
 // AI-assisted (Claude, xem AI_ASSISTANCE.md) – nhóm cần rà soát, kiểm chứng và cập nhật mức đóng góp.
 import { Ionicons } from '@expo/vector-icons';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View,
+  Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardAvoider, useKeyboardVisible } from '../components/KeyboardAvoider';
 import { Button } from '../components/ui';
 import { RootScreenProps } from '../navigation/types';
 import { authErrorMessage, useAuth } from '../state/AuthContext';
@@ -28,6 +29,17 @@ export default function AuthScreen({ navigation, route }: RootScreenProps<'Auth'
   const emailRef = useRef<TextInput>(null);
   const passwordRef = useRef<TextInput>(null);
   const confirmRef = useRef<TextInput>(null);
+
+  // Bàn phím hiện hoặc chuyển ô -> cuộn để ô đang nhập nằm ngay đầu vùng còn nhìn thấy
+  const keyboardVisible = useKeyboardVisible();
+  const scrollRef = useRef<ScrollView>(null);
+  const [focusedY, setFocusedY] = useState(0);
+  useEffect(() => {
+    if (!keyboardVisible) return;
+    // Chờ vùng cuộn co lại xong rồi mới cuộn
+    const timer = setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, focusedY - spacing.sm), animated: true }), 120);
+    return () => clearTimeout(timer);
+  }, [keyboardVisible, focusedY]);
 
   const isRegister = mode === 'register';
   /** Gõ lại vào ô nào thì ẩn thông báo lỗi cũ */
@@ -73,7 +85,7 @@ export default function AuthScreen({ navigation, route }: RootScreenProps<'Auth'
 
   return (
     <SafeAreaView style={styles.root}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoider visible={keyboardVisible}>
         <View style={styles.header}>
           {fromOnboarding ? (
             <View style={{ width: 26 }} />
@@ -89,7 +101,7 @@ export default function AuthScreen({ navigation, route }: RootScreenProps<'Auth'
           )}
         </View>
 
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={scrollRef} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.logo}><Text style={{ fontSize: 40 }}>☁️</Text></View>
           <Text style={styles.title}>{isRegister ? 'Tạo tài khoản' : 'Chào mừng trở lại'}</Text>
           <Text style={styles.subtitle}>
@@ -116,6 +128,7 @@ export default function AuthScreen({ navigation, route }: RootScreenProps<'Auth'
 
           {isRegister && (
             <Field
+              onFocusAt={setFocusedY}
               label="Tên hiển thị (không bắt buộc)"
               icon="person-outline"
               value={name}
@@ -129,6 +142,7 @@ export default function AuthScreen({ navigation, route }: RootScreenProps<'Auth'
             />
           )}
           <Field
+            onFocusAt={setFocusedY}
             ref={emailRef}
             label="Email"
             icon="mail-outline"
@@ -145,6 +159,7 @@ export default function AuthScreen({ navigation, route }: RootScreenProps<'Auth'
             maxLength={254}
           />
           <Field
+            onFocusAt={setFocusedY}
             ref={passwordRef}
             label="Mật khẩu"
             icon="lock-closed-outline"
@@ -172,6 +187,7 @@ export default function AuthScreen({ navigation, route }: RootScreenProps<'Auth'
           />
           {isRegister && (
             <Field
+              onFocusAt={setFocusedY}
               ref={confirmRef}
               label="Nhập lại mật khẩu"
               icon="lock-closed-outline"
@@ -204,7 +220,7 @@ export default function AuthScreen({ navigation, route }: RootScreenProps<'Auth'
           />
 
           <Text style={[font.muted, styles.note]}>
-            Flashcard và ảnh đang có trên máy sẽ được sao lưu vào tài khoản (ảnh được thu nhỏ trước khi gửi).
+            Flashcard tạo khi chưa đăng nhập sẽ được chuyển vào tài khoản này (ảnh được thu nhỏ trước khi gửi).
           </Text>
 
           {fromOnboarding && (
@@ -214,17 +230,18 @@ export default function AuthScreen({ navigation, route }: RootScreenProps<'Auth'
             </>
           )}
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
     </SafeAreaView>
   );
 }
 
-type FieldProps = TextInputProps & { label: string; icon: keyof typeof Ionicons.glyphMap; right?: React.ReactNode };
+type FieldProps = TextInputProps & { label: string; icon: keyof typeof Ionicons.glyphMap; right?: React.ReactNode; onFocusAt: (y: number) => void };
 
-const Field = React.forwardRef<TextInput, FieldProps>(function Field({ label, icon, right, style, ...rest }, ref) {
+const Field = React.forwardRef<TextInput, FieldProps>(function Field({ label, icon, right, style, onFocusAt, ...rest }, ref) {
   const [focused, setFocused] = useState(false);
+  const y = useRef(0);
   return (
-    <View style={{ marginTop: spacing.md }}>
+    <View style={{ marginTop: spacing.md }} onLayout={e => { y.current = e.nativeEvent.layout.y; }}>
       <Text style={styles.label}>{label}</Text>
       <View style={[styles.inputWrap, focused && styles.inputFocused]}>
         <Ionicons name={icon} size={18} color={focused ? colors.primary : colors.textMuted} />
@@ -233,7 +250,7 @@ const Field = React.forwardRef<TextInput, FieldProps>(function Field({ label, ic
           placeholderTextColor={colors.textMuted}
           style={[styles.input, style]}
           accessibilityLabel={label}
-          onFocus={() => setFocused(true)}
+          onFocus={() => { setFocused(true); onFocusAt(y.current); }}
           onBlur={() => setFocused(false)}
           {...rest}
         />

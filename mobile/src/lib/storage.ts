@@ -13,6 +13,9 @@ const KEYS = {
   pendingDeletes: 'scanlinguo.pendingDeletes.v1',
 } as const;
 
+/** Dữ liệu của từng tài khoản được lưu riêng; null = dùng không cần tài khoản. */
+const scoped = (key: string, userId: string | null) => (userId ? `${key}:${userId}` : key);
+
 async function readJson<T>(key: string, fallback: T): Promise<T> {
   try {
     const raw = await AsyncStorage.getItem(key);
@@ -25,20 +28,26 @@ async function readJson<T>(key: string, fallback: T): Promise<T> {
 const writeJson = (key: string, value: unknown) => AsyncStorage.setItem(key, JSON.stringify(value));
 
 export const storage = {
-  loadCards: () => readJson<Flashcard[]>(KEYS.cards, []),
-  saveCards: (cards: Flashcard[]) => writeJson(KEYS.cards, cards),
-  loadActivity: () => readJson<ActivityLog>(KEYS.activity, { days: [], answers: [] }),
-  saveActivity: (log: ActivityLog) => writeJson(KEYS.activity, log),
+  loadCards: (userId: string | null) => readJson<Flashcard[]>(scoped(KEYS.cards, userId), []),
+  saveCards: (userId: string | null, cards: Flashcard[]) => writeJson(scoped(KEYS.cards, userId), cards),
+  loadActivity: (userId: string | null) => readJson<ActivityLog>(scoped(KEYS.activity, userId), { days: [], answers: [] }),
+  saveActivity: (userId: string | null, log: ActivityLog) => writeJson(scoped(KEYS.activity, userId), log),
   isOnboarded: async () => (await AsyncStorage.getItem(KEYS.onboarded)) === '1',
   setOnboarded: () => AsyncStorage.setItem(KEYS.onboarded, '1'),
   getItem: (key: keyof typeof KEYS) => AsyncStorage.getItem(KEYS[key]),
   setItem: (key: keyof typeof KEYS, value: string) => AsyncStorage.setItem(KEYS[key], value),
   loadEvents: <T>() => readJson<T[]>(KEYS.events, []),
   saveEvents: (events: unknown[]) => writeJson(KEYS.events, events),
-  loadPendingDeletes: () => readJson<string[]>(KEYS.pendingDeletes, []),
-  savePendingDeletes: (ids: string[]) => writeJson(KEYS.pendingDeletes, ids),
-  clearAll: () =>
-    AsyncStorage.multiRemove(
-      Object.values(KEYS).filter(k => k !== KEYS.device && k !== KEYS.onboarded && k !== KEYS.pendingDeletes),
-    ),
+  loadPendingDeletes: (userId: string | null) => readJson<string[]>(scoped(KEYS.pendingDeletes, userId), []),
+  savePendingDeletes: (userId: string | null, ids: string[]) => writeJson(scoped(KEYS.pendingDeletes, userId), ids),
+  /** Xóa kho khách sau khi thẻ đã chuyển vào tài khoản. */
+  clearGuest: () => AsyncStorage.multiRemove([KEYS.cards, KEYS.activity, KEYS.pendingDeletes]),
+  /** Xóa dữ liệu học của MỌI tài khoản trên máy (giữ mã thiết bị, trạng thái giới thiệu và các lệnh xóa đang chờ gửi). */
+  clearAll: async () => {
+    const owned = [KEYS.cards, KEYS.activity];
+    const all = await AsyncStorage.getAllKeys();
+    await AsyncStorage.multiRemove([
+      ...all.filter(k => owned.some(o => k === o || k.startsWith(`${o}:`))), KEYS.events, KEYS.remoteCategory,
+    ]);
+  },
 };

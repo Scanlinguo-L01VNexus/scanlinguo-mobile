@@ -70,7 +70,7 @@ export default function SettingsScreen({ navigation }: TabScreenProps<'Settings'
   const confirmLogout = async () => {
     const ok = await confirmDialog(
       'Đăng xuất?',
-      'Flashcard vẫn ở lại trên máy này và không còn được sao lưu. Nếu đây là máy dùng chung, hãy dùng "Xóa toàn bộ dữ liệu trên máy" sau khi đăng xuất.',
+      'Flashcard của tài khoản này sẽ được ẩn và hiện lại khi bạn đăng nhập lại. Nếu đây là máy dùng chung, hãy dùng "Xóa toàn bộ dữ liệu trên máy" sau khi đăng xuất.',
       'Đăng xuất',
     );
     if (ok) await doLogout();
@@ -79,8 +79,8 @@ export default function SettingsScreen({ navigation }: TabScreenProps<'Settings'
   const confirmReset = async () => {
     const ok = await confirmDialog(
       'Xóa toàn bộ dữ liệu?',
-      `${cards.length} flashcard, ảnh và lịch sử học trên máy này sẽ bị xóa. Không thể hoàn tác.` +
-        (user ? ' Từ vựng đã sao lưu trong tài khoản vẫn còn và sẽ được tải lại ở lần đồng bộ sau.' : ''),
+      'Flashcard, ảnh và lịch sử học của mọi tài khoản từng dùng trên máy này sẽ bị xóa. Không thể hoàn tác.' +
+        ' Từ vựng đã sao lưu lên tài khoản vẫn còn và sẽ được tải lại ở lần đồng bộ sau.',
       'Xóa hết',
     );
     if (ok) await resetAll();

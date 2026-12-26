@@ -1,7 +1,7 @@
 // AI-assisted (Claude, xem AI_ASSISTANCE.md) – nhóm cần rà soát, kiểm chứng và cập nhật mức đóng góp.
 import { DICTIONARY, TopicId, TOPICS } from '../data/dictionary';
 import type { RemoteWord } from './api';
-import { Flashcard } from './types';
+import { ActivityLog, Flashcard } from './types';
 
 const key = (word: string) => word.trim().toLowerCase();
 const isTopic = (t?: string): t is TopicId => TOPICS.some(x => x.id === t);
@@ -66,9 +66,25 @@ export function mergeRemote(
 export const isDeletedRemotely = (card: Flashcard, deleted: ReadonlySet<string>) =>
   !!card.remoteId && deleted.has(card.remoteId);
 
-/** Khi đăng xuất: thẻ ở lại máy như dữ liệu khách, sẽ được liên kết lại (và tải ảnh lên lại) nếu đăng nhập lại. */
-export const detachFromAccount = (cards: Flashcard[]): Flashcard[] =>
-  cards.map(c => ({ ...c, remoteId: null, dirty: true, photoPending: !!c.photoUri, photoVersion: null }));
+/**
+ * Chuyển thẻ tạo khi chưa đăng nhập vào kho của tài khoản. Từ đã có trong kho của tài khoản thì giữ thẻ của tài khoản
+ * (trả về trong `duplicates` để xóa file ảnh thừa).
+ */
+export function adoptGuestCards(own: Flashcard[], guest: Flashcard[]): { cards: Flashcard[]; duplicates: Flashcard[] } {
+  const words = new Set(own.map(c => key(c.word)));
+  const ids = new Set(own.map(c => c.id));
+  // Cùng id: lần chuyển trước bị ngắt giữa chừng, thẻ đã nằm trong tài khoản và đang dùng chung file ảnh
+  const fresh = guest.filter(c => !ids.has(c.id));
+  return {
+    cards: [...fresh.filter(c => !words.has(key(c.word))), ...own],
+    duplicates: fresh.filter(c => words.has(key(c.word))),
+  };
+}
+
+export const adoptGuestActivity = (own: ActivityLog, guest: ActivityLog): ActivityLog => ({
+  days: [...new Set([...own.days, ...guest.days])].sort(),
+  answers: [...own.answers, ...guest.answers].sort((a, b) => a.at.localeCompare(b.at)),
+});
 
 /** Ảnh trên máy chưa có trên tài khoản. Thẻ tạo trước v1.2 (chưa có photoPending) coi là chưa tải lên. */
 export const needsPhotoUpload = (c: Flashcard) => !!c.photoUri && (c.photoPending ?? !c.photoVersion);

@@ -18,7 +18,7 @@ async function ensureRemoteCategory(userId: string): Promise<string> {
   return categoryId;
 }
 
-export const forgetRemoteCategory = () => storage.setItem('remoteCategory', '');
+const forgetRemoteCategory = () => storage.setItem('remoteCategory', '');
 
 const payload = (c: Flashcard) => ({
   word: c.word, meaning: c.meaning, example: c.example || undefined, ipa: c.ipa || undefined,
@@ -26,8 +26,8 @@ const payload = (c: Flashcard) => ({
 });
 
 /** Thử xóa lại trên server các thẻ đã xóa lúc offline; trả về các id vẫn chưa xóa được. */
-async function flushPendingDeletes(): Promise<Set<string>> {
-  const ids = await storage.loadPendingDeletes();
+async function flushPendingDeletes(userId: string): Promise<Set<string>> {
+  const ids = await storage.loadPendingDeletes(userId);
   if (!ids.length) return new Set();
   const left: string[] = [];
   for (const id of ids) {
@@ -37,7 +37,7 @@ async function flushPendingDeletes(): Promise<Set<string>> {
       if (!(err instanceof ApiError && err.status === 404)) left.push(id);
     }
   }
-  await storage.savePendingDeletes(left);
+  await storage.savePendingDeletes(userId, left);
   return new Set(left);
 }
 
@@ -108,7 +108,7 @@ export async function syncCards(cards: Flashcard[], userId: string): Promise<Syn
   let removed: string[] = [];
   try {
     categoryId = await ensureRemoteCategory(userId);
-    const pendingDeletes = await flushPendingDeletes();
+    const pendingDeletes = await flushPendingDeletes(userId);
     // Từ đã xóa trên máy nhưng server chưa xóa xong thì không kéo về lại
     const remote = (await api.listWords()).filter(w => !pendingDeletes.has(w.id));
     const deleted = await listDeletedWords();
@@ -150,14 +150,14 @@ export async function syncCards(cards: Flashcard[], userId: string): Promise<Syn
   return { cards: photos.cards, synced, failed, pulled, photosUp: photos.up, photosDown: photos.down, removed };
 }
 
-export async function deleteRemote(card: Flashcard) {
-  if (!card.remoteId) return;
+export async function deleteRemote(card: Flashcard, userId: string | null) {
+  if (!card.remoteId || !userId) return;
   try {
     await api.deleteWord(card.remoteId);
   } catch (err) {
     // Không chặn việc xóa trên máy; ghi lại để xóa trên server ở lần đồng bộ sau
     if (err instanceof ApiError && err.status === 404) return;
-    const ids = await storage.loadPendingDeletes();
-    if (!ids.includes(card.remoteId)) await storage.savePendingDeletes([...ids, card.remoteId]);
+    const ids = await storage.loadPendingDeletes(userId);
+    if (!ids.includes(card.remoteId)) await storage.savePendingDeletes(userId, [...ids, card.remoteId]);
   }
 }

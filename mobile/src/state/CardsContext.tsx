@@ -7,8 +7,8 @@ import { deleteAllPhotos, deletePhoto, persistPhoto } from '../lib/photos';
 import { applyAnswer } from '../lib/review';
 import { dayKey } from '../lib/stats';
 import { storage } from '../lib/storage';
-import { detachFromAccount } from '../lib/merge';
-import { deleteRemote, forgetRemoteCategory, syncCards } from '../lib/sync';
+import { loadLibrary } from '../lib/library';
+import { deleteRemote, syncCards } from '../lib/sync';
 import { ActivityLog, Flashcard } from '../lib/types';
 import { useAuth } from './AuthContext';
 
@@ -44,24 +44,29 @@ export function CardsProvider({ children }: { children: React.ReactNode }) {
   const cardsRef = useRef<Flashcard[]>([]);
   const activityRef = useRef<ActivityLog>(activity);
 
-  useEffect(() => {
-    (async () => {
-      const [c, a] = await Promise.all([storage.loadCards(), storage.loadActivity()]);
-      cardsRef.current = c;
-      activityRef.current = a;
-      setCards(c);
-      setActivity(a);
-      setReady(true);
-    })();
+  /** Chủ của dữ liệu đang nằm trong bộ nhớ (null = khách); undefined = đang đổi kho thẻ */
+  const ownerRef = useRef<string | null | undefined>(undefined);
+  /** Các lần đổi kho chạy nối tiếp nhau để không đọc phải kho đang chuyển dở */
+  const loading = useRef<Promise<void>>(Promise.resolve());
+
+  const show = useCallback((c: Flashcard[], a: ActivityLog) => {
+    cardsRef.current = c;
+    activityRef.current = a;
+    setCards(c);
+    setActivity(a);
   }, []);
 
   const commitCards = useCallback(async (next: Flashcard[]) => {
+    const owner = ownerRef.current;
+    if (owner === undefined) return;
     cardsRef.current = next;
     setCards(next);
-    await storage.saveCards(next);
+    await storage.saveCards(owner, next);
   }, []);
 
   const markActive = useCallback(async (extra?: Partial<ActivityLog>) => {
+    const owner = ownerRef.current;
+    if (owner === undefined) return;
     const today = dayKey(new Date());
     const prev = activityRef.current;
     const next: ActivityLog = {
@@ -70,7 +75,7 @@ export function CardsProvider({ children }: { children: React.ReactNode }) {
     };
     activityRef.current = next;
     setActivity(next);
-    await storage.saveActivity(next);
+    await storage.saveActivity(owner, next);
   }, []);
 
   const { ready: authReady, user } = useAuth();
@@ -78,16 +83,19 @@ export function CardsProvider({ children }: { children: React.ReactNode }) {
   userIdRef.current = user?.id ?? null;
 
   const syncing = useRef(false);
+  /** Tài khoản mới đăng nhập trong lúc tài khoản cũ còn đang đồng bộ -> đồng bộ lại ngay sau đó */
+  const syncAgain = useRef(false);
+  const syncNowRef = useRef<() => Promise<SyncSummary>>(async () => NOTHING);
   const syncNow = useCallback(async () => {
     const userId = userIdRef.current;
-    if (!userId || syncing.current) return NOTHING;
+    if (!userId || ownerRef.current !== userId || syncing.current) return NOTHING;
     syncing.current = true;
     setSync(s => ({ ...s, running: true }));
     try {
       const snapshot = new Map(cardsRef.current.map(c => [c.id, c]));
       const result = await syncCards(cardsRef.current, userId);
-      // Đăng xuất trong lúc đang đồng bộ: bỏ kết quả, không gắn thẻ vào tài khoản cũ
-      if (userIdRef.current !== userId) return NOTHING;
+      // Đăng xuất hoặc đổi tài khoản trong lúc đang đồng bộ: bỏ kết quả, không trộn vào kho thẻ khác
+      if (userIdRef.current !== userId || ownerRef.current !== userId) return NOTHING;
       // Gộp vào danh sách mới nhất: người dùng có thể đã thêm/ôn/xóa thẻ trong lúc đồng bộ
       const byId = new Map(result.cards.map(c => [c.id, c]));
       // Thẻ đã xóa trên máy khác: bỏ khỏi máy này cùng file ảnh
@@ -117,24 +125,37 @@ export function CardsProvider({ children }: { children: React.ReactNode }) {
     } finally {
       syncing.current = false;
       setSync(s => ({ ...s, running: false }));
+      if (syncAgain.current) {
+        syncAgain.current = false;
+        void syncNowRef.current();
+      }
     }
   }, [commitCards]);
+  syncNowRef.current = syncNow;
 
-  // Đăng nhập -> đồng bộ ngay (kéo thẻ từ tài khoản về, đẩy thẻ trên máy lên).
-  // Đăng xuất -> thẻ ở lại máy như dữ liệu khách, gỡ liên kết với tài khoản cũ.
-  const prevUserId = useRef<string | null | undefined>(undefined);
+  // Mở app, đăng nhập, đăng xuất, đổi tài khoản -> chuyển sang kho thẻ riêng của tài khoản đó rồi đồng bộ.
+  // Thẻ của tài khoản vừa thoát vẫn nằm trong kho của tài khoản đó, hiện lại khi đăng nhập lại.
+  const userId = user?.id ?? null;
   useEffect(() => {
-    if (!ready || !authReady) return;
-    const id = user?.id ?? null;
-    const prev = prevUserId.current;
-    prevUserId.current = id;
-    if (id && id !== prev) void syncNow();
-    if (prev && !id) {
-      void forgetRemoteCategory();
-      void commitCards(detachFromAccount(cardsRef.current));
-      setSync({ running: false, lastAt: null, lastError: false });
-    }
-  }, [ready, authReady, user?.id, syncNow, commitCards]);
+    if (!authReady) return;
+    let cancelled = false;
+    ownerRef.current = undefined;
+    setReady(false);
+    show([], { days: [], answers: [] });
+    setSync(s => ({ ...s, lastAt: null, lastError: false }));
+    loading.current = loading.current.then(async () => {
+      if (cancelled) return;
+      const library = await loadLibrary(userId);
+      if (cancelled) return;
+      ownerRef.current = userId;
+      show(library.cards, library.activity);
+      setReady(true);
+      if (!userId) return;
+      if (syncing.current) syncAgain.current = true;
+      else void syncNow();
+    });
+    return () => { cancelled = true; };
+  }, [authReady, userId, show, syncNow]);
 
   // Quay lại app (từ nền, hoặc chuyển lại tab trên web) -> đồng bộ để nhận thẻ thêm/xóa trên máy khác
   const lastAutoSync = useRef(0);
@@ -148,6 +169,7 @@ export function CardsProvider({ children }: { children: React.ReactNode }) {
   }, [syncNow]);
 
   const addCard = useCallback(async (input: NewCardInput) => {
+    await loading.current;
     const id = uuid();
     const photoUri = await persistPhoto(input.sourcePhotoUri, id);
     const card: Flashcard = {
@@ -167,7 +189,7 @@ export function CardsProvider({ children }: { children: React.ReactNode }) {
     if (!card) return;
     await commitCards(cardsRef.current.filter(c => c.id !== id));
     deletePhoto(card.photoUri);
-    void deleteRemote(card);
+    void deleteRemote(card, ownerRef.current ?? null);
     void track('flashcard_deleted');
   }, [commitCards]);
 
@@ -185,11 +207,8 @@ export function CardsProvider({ children }: { children: React.ReactNode }) {
   const resetAll = useCallback(async () => {
     deleteAllPhotos();
     await storage.clearAll();
-    cardsRef.current = [];
-    activityRef.current = { days: [], answers: [] };
-    setCards([]);
-    setActivity({ days: [], answers: [] });
-  }, []);
+    show([], { days: [], answers: [] });
+  }, [show]);
 
   const value = useMemo(
     () => ({ ready, cards, activity, sync, addCard, removeCard, answer, findDuplicate, syncNow, resetAll }),

@@ -1,6 +1,6 @@
 // AI-assisted (Claude, xem AI_ASSISTANCE.md) – nhóm cần rà soát, kiểm chứng và cập nhật mức đóng góp.
 import type { RemoteWord } from '../api';
-import { detachFromAccount, mergeRemote, needsPhotoDownload, needsPhotoUpload } from '../merge';
+import { adoptGuestActivity, adoptGuestCards, mergeRemote, needsPhotoDownload, needsPhotoUpload } from '../merge';
 import { Flashcard } from '../types';
 
 const card = (over: Partial<Flashcard>): Flashcard => ({
@@ -59,10 +59,23 @@ describe('mergeRemote', () => {
   });
 });
 
-describe('detachFromAccount', () => {
-  it('unlinks every card and marks it for upload on the next login', () => {
-    const out = detachFromAccount([card({ remoteId: 'r1', dirty: false })]);
-    expect(out[0]).toMatchObject({ remoteId: null, dirty: true, photoUri: 'file://mug.jpg' });
+describe('adoptGuestCards', () => {
+  it('adds guest cards to the account and keeps the account card for the same word', () => {
+    const own = [card({ id: 'own', word: 'Mug', remoteId: 'r1' })];
+    const out = adoptGuestCards(own, [card({ id: 'g1', word: 'mug ' }), card({ id: 'g2', word: 'Pen' })]);
+    expect(out.cards.map(c => c.id)).toEqual(['g2', 'own']);
+    expect(out.duplicates.map(c => c.id)).toEqual(['g1']);
+  });
+
+  it('is safe to run again after an interrupted move (same card is not a duplicate to delete)', () => {
+    const out = adoptGuestCards([card({ id: 'g1' })], [card({ id: 'g1' })]);
+    expect(out.cards).toHaveLength(1);
+    expect(out.duplicates).toEqual([]);
+  });
+
+  it('merges study days without repeating them', () => {
+    const out = adoptGuestActivity({ days: ['2026-12-25'], answers: [] }, { days: ['2026-12-24', '2026-12-25'], answers: [] });
+    expect(out.days).toEqual(['2026-12-24', '2026-12-25']);
   });
 });
 
@@ -86,11 +99,9 @@ describe('photo sync decisions', () => {
     expect(needsPhotoDownload(card({ photoPending: true, photoVersion: 't1' }), { photoUpdatedAt: 't2' })).toBe(false);
   });
 
-  it('re-uploads the photo when the word disappeared from the server or the account was left', () => {
+  it('re-uploads the photo when the word disappeared from the server', () => {
     const [gone] = mergeRemote([card({ remoteId: 'gone', dirty: false, photoPending: false, photoVersion: 't1' })], [], newId);
     expect(needsPhotoUpload(gone)).toBe(true);
-    const [left] = detachFromAccount([card({ remoteId: 'r1', photoPending: false, photoVersion: 't1' })]);
-    expect(needsPhotoUpload(left)).toBe(true);
   });
 });
 

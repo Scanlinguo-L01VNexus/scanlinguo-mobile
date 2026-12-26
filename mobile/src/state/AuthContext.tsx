@@ -3,6 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { track } from '../lib/analytics';
 import { api, ApiError, Session, setAuthToken, setUnauthorizedHandler, User } from '../lib/api';
 import { API_URL } from '../lib/config';
+import { notify } from '../lib/dialog';
 import { sessionStore } from '../lib/token';
 
 type AuthContextValue = {
@@ -46,7 +47,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    setUnauthorizedHandler(() => void logout());
+    setUnauthorizedHandler(() => {
+      void logout();
+      notify('Phiên đăng nhập đã hết hạn', 'Hãy đăng nhập lại để xem flashcard của bạn. Các thẻ vẫn được giữ trên máy.');
+    });
     (async () => {
       try {
         const raw = await sessionStore.load();

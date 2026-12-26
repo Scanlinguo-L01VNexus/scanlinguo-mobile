@@ -1,11 +1,12 @@
 // AI-assisted (Claude, xem AI_ASSISTANCE.md) – nhóm cần rà soát, kiểm chứng và cập nhật mức đóng góp.
 import { Ionicons } from '@expo/vector-icons';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { isLabelerAvailable, labelImage } from '../../modules/object-labeler';
+import { KeyboardAvoider, useKeyboardVisible } from '../components/KeyboardAvoider';
 import { Button, Card, Chip, SpeakerButton } from '../components/ui';
 import WordPicker from '../components/WordPicker';
 import { DictionaryEntry } from '../data/dictionary';
@@ -32,6 +33,15 @@ export default function ResultScreen({ navigation, route }: RootScreenProps<'Res
   const [customMeaning, setCustomMeaning] = useState('');
   const [saving, setSaving] = useState(false);
   const [rawLabels, setRawLabels] = useState<Label[]>([]);
+
+  // Ô nhập nghĩa nằm cuối trang: cuộn xuống khi bàn phím hiện
+  const keyboardVisible = useKeyboardVisible();
+  const scrollRef = useRef<ScrollView>(null);
+  useEffect(() => {
+    if (!keyboardVisible || picker) return;
+    const timer = setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 120);
+    return () => clearTimeout(timer);
+  }, [keyboardVisible, picker]);
 
   const recognize = useCallback(async () => {
     if (!isLabelerAvailable) {
@@ -118,8 +128,8 @@ export default function ResultScreen({ navigation, route }: RootScreenProps<'Res
         <Text style={font.h3}>Kết quả nhận diện</Text>
         <View style={{ width: 26 }} />
       </View>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <KeyboardAvoider visible={keyboardVisible}>
+        <ScrollView ref={scrollRef} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View>
             <Image source={{ uri: photoUri }} style={styles.photo} accessibilityIgnoresInvertColors />
             {state.kind === 'match' && state.source === 'mlkit' && !state.uncertain && (
@@ -236,7 +246,7 @@ export default function ResultScreen({ navigation, route }: RootScreenProps<'Res
           )}
           <Button title="Quét vật thể khác" variant="ghost" onPress={scanAgain} />
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
       <WordPicker visible={picker} onClose={() => setPicker(false)} onPick={choose} />
     </SafeAreaView>
   );
