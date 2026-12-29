@@ -5,24 +5,25 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Card, Chip, ProgressBar } from '../components/ui';
 import { topicLabel } from '../data/dictionary';
-import { cardsInPeriod, currentStreak, Period, rememberRate, topicBreakdown, wordsPerDay } from '../lib/stats';
+import { cardsInPeriod, chartBars, currentStreak, Period, rememberRate, topicBreakdown } from '../lib/stats';
 import { useCards } from '../state/CardsContext';
 import { colors, font, radius, spacing } from '../theme';
 
-const PERIODS: { id: Period; label: string }[] = [
-  { id: 'week', label: 'Tuần' },
-  { id: 'month', label: 'Tháng' },
-  { id: 'all', label: 'Tất cả' },
+const PERIODS: { id: Period; label: string; chartRange: string; summary: string }[] = [
+  { id: 'all', label: 'Tất cả', chartRange: '6 tháng gần nhất', summary: 'từ đã lưu từ trước đến nay' },
+  { id: 'week', label: 'Tuần', chartRange: '7 ngày qua', summary: 'từ mới trong 7 ngày qua' },
+  { id: 'month', label: 'Tháng', chartRange: '30 ngày qua', summary: 'từ mới trong 30 ngày qua' },
 ];
 
 export default function ProgressScreen() {
   const { cards, activity } = useCards();
-  const [period, setPeriod] = useState<Period>('week');
+  const [period, setPeriod] = useState<Period>('all');
   const streak = currentStreak(activity.days);
   const inPeriod = cardsInPeriod(cards, period);
   const rate = rememberRate(activity, period);
-  const week = wordsPerDay(cards);
-  const max = Math.max(1, ...week.map(d => d.count));
+  const bars = chartBars(cards, period);
+  const max = Math.max(1, ...bars.map(d => d.count));
+  const { chartRange, summary } = PERIODS.find(p => p.id === period)!;
   const topics = topicBreakdown(inPeriod);
 
   return (
@@ -54,19 +55,19 @@ export default function ProgressScreen() {
         <Card style={{ marginTop: spacing.md }}>
           <View style={styles.rowBetween}>
             <Text style={font.h3}>Số từ đã học</Text>
-            <Text style={font.muted}>7 ngày qua</Text>
+            <Text style={font.muted}>{chartRange}</Text>
           </View>
-          <View style={styles.chart} accessibilityLabel={`Biểu đồ số từ mỗi ngày: ${week.map(d => `${d.label} ${d.count}`).join(', ')}`}>
-            {week.map((d, i) => (
+          <View style={styles.chart} accessibilityLabel={`Biểu đồ số từ đã học, ${chartRange}: ${bars.map(d => `${d.label} ${d.count}`).join(', ')}`}>
+            {bars.map((d, i) => (
               <View key={d.key} style={styles.barCol}>
                 <Text style={styles.barValue}>{d.count > 0 ? d.count : ''}</Text>
-                <View style={[styles.bar, { height: 6 + (d.count / max) * 110, backgroundColor: i === 6 ? colors.primary : colors.primarySoft }]} />
-                <Text style={styles.barLabel}>{d.label}</Text>
+                <View style={[styles.bar, { height: 6 + (d.count / max) * 110, backgroundColor: i === bars.length - 1 ? colors.primary : colors.primarySoft }]} />
+                <Text style={styles.barLabel} numberOfLines={1}>{d.label}</Text>
               </View>
             ))}
           </View>
           <Text style={[font.muted, { marginTop: spacing.sm }]}>
-            {week.reduce((s, d) => s + d.count, 0)} từ mới trong tuần · Tiếp tục giữ nhịp học nhé!
+            {inPeriod.length} {summary} · Tiếp tục giữ nhịp học nhé!
           </Text>
         </Card>
 

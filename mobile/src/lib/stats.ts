@@ -53,6 +53,45 @@ export function wordsPerDay(cards: Flashcard[], today = new Date()) {
   });
 }
 
+export type ChartBar = { key: string; label: string; count: number };
+
+const MONTH_BARS = 5;
+const DAYS_PER_BAR = 6; // 5 cột x 6 ngày = đúng 30 ngày của periodStart('month')
+const ALL_MONTHS = 6;
+
+/**
+ * Các cột của biểu đồ "Số từ đã học", cột cuối luôn chứa hôm nay:
+ * - Tuần: 7 cột, mỗi cột một ngày.
+ * - Tháng: 5 cột, mỗi cột 6 ngày (đủ 30 ngày gần nhất).
+ * - Tất cả: 6 tháng gần nhất, mỗi cột một tháng.
+ */
+export function chartBars(cards: Flashcard[], period: Period, today = new Date()): ChartBar[] {
+  if (period === 'week') return wordsPerDay(cards, today);
+
+  if (period === 'month') {
+    return Array.from({ length: MONTH_BARS }, (_, i) => {
+      const last = addDays(today, -(MONTH_BARS - 1 - i) * DAYS_PER_BAR);
+      const first = addDays(last, 1 - DAYS_PER_BAR);
+      const [from, to] = [dayKey(first), dayKey(last)];
+      const sameMonth = first.getMonth() === last.getMonth();
+      return {
+        key: from,
+        label: `${first.getDate()}${sameMonth ? '' : `/${first.getMonth() + 1}`}–${last.getDate()}/${last.getMonth() + 1}`,
+        count: cards.filter(c => { const k = dayKey(new Date(c.createdAt)); return k >= from && k <= to; }).length,
+      };
+    });
+  }
+
+  return Array.from({ length: ALL_MONTHS }, (_, i) => {
+    const key = dayKey(new Date(today.getFullYear(), today.getMonth() - (ALL_MONTHS - 1 - i), 1)).slice(0, 7);
+    return {
+      key,
+      label: `Th ${Number(key.slice(5))}`,
+      count: cards.filter(c => dayKey(new Date(c.createdAt)).startsWith(key)).length,
+    };
+  });
+}
+
 export function cardsInPeriod(cards: Flashcard[], period: Period, today = new Date()) {
   const start = periodStart(period, today);
   return cards.filter(c => !start || new Date(c.createdAt) >= start);

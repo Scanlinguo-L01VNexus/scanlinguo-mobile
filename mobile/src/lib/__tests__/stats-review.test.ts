@@ -1,5 +1,5 @@
 import { applyAnswer, buildQueue } from '../review';
-import { currentStreak, dayKey, rememberRate, topicBreakdown, wordsPerDay } from '../stats';
+import { cardsInPeriod, chartBars, currentStreak, dayKey, rememberRate, topicBreakdown, wordsPerDay } from '../stats';
 import { Flashcard } from '../types';
 
 const card = (over: Partial<Flashcard>): Flashcard => ({
@@ -53,6 +53,30 @@ describe('wordsPerDay / topicBreakdown', () => {
     expect(week[6]).toMatchObject({ key: daysAgo(0), count: 2, label: 'T2' });
     expect(week[3].count).toBe(1);
     expect(topicBreakdown(cards)).toEqual([{ topic: 'household', count: 2 }, { topic: 'tech', count: 1 }]);
+  });
+});
+
+describe('chartBars', () => {
+  const at = (y: number, m: number, d: number) => card({ createdAt: new Date(y, m - 1, d, 10).toISOString() });
+  // hôm nay 21/12; 22/11 là ngày đầu của 30 ngày gần nhất, 21/11 nằm ngoài
+  const cards = [at(2026, 12, 21), at(2026, 12, 10), at(2026, 11, 22), at(2026, 11, 21), at(2026, 7, 1), at(2026, 6, 30)];
+
+  it('draws a different chart for each period', () => {
+    expect(chartBars(cards, 'week', today).map(b => b.count)).toEqual([0, 0, 0, 0, 0, 0, 1]);
+    expect(chartBars(cards, 'month', today).map(b => b.count)).toEqual([1, 0, 0, 1, 1]);
+    expect(chartBars(cards, 'all', today).map(b => b.count)).toEqual([1, 0, 0, 0, 2, 2]);
+  });
+
+  it('labels the bars and matches the number of words shown for the period', () => {
+    expect(chartBars(cards, 'month', today).map(b => b.label)).toEqual(['22–27/11', '28/11–3/12', '4–9/12', '10–15/12', '16–21/12']);
+    expect(chartBars(cards, 'all', today).map(b => b.label)).toEqual(['Th 7', 'Th 8', 'Th 9', 'Th 10', 'Th 11', 'Th 12']);
+    for (const p of ['week', 'month'] as const) {
+      expect(chartBars(cards, p, today).reduce((s, b) => s + b.count, 0)).toBe(cardsInPeriod(cards, p, today).length);
+    }
+  });
+
+  it('crosses the new year correctly', () => {
+    expect(chartBars([], 'all', new Date(2027, 1, 15)).map(b => b.key)).toEqual(['2026-09', '2026-10', '2026-11', '2026-12', '2027-01', '2027-02']);
   });
 });
 

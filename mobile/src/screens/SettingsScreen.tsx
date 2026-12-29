@@ -133,7 +133,7 @@ export default function SettingsScreen({ navigation }: TabScreenProps<'Settings'
           <Row label="Sự kiện chờ gửi" value={`${pendingEventCount()}`} />
           {sync.lastAt && <Row label="Đồng bộ gần nhất" value={new Date(sync.lastAt).toLocaleTimeString('vi-VN')} />}
           <Text style={[font.muted, { marginTop: spacing.sm }]}>
-            Flashcard luôn được lưu trên máy trước, nên bạn vẫn học được khi không có mạng. Máy chủ miễn phí có thể mất khoảng 1 phút để khởi động lần đầu.
+            Flashcard luôn được lưu trên máy trước, nên bạn vẫn học được khi không có mạng. 
           </Text>
           {user && (
             <Button title="Đồng bộ ngay" variant="secondary" onPress={doSync} loading={sync.running} style={{ marginTop: spacing.md }} />
@@ -156,7 +156,7 @@ export default function SettingsScreen({ navigation }: TabScreenProps<'Settings'
         <Text style={styles.section}>QUYỀN RIÊNG TƯ</Text>
         <Card>
           <Text style={font.body}>
-            Ảnh bạn chụp chỉ lưu trên điện thoại. Nhận diện vật thể chạy ngay trên máy (Google ML Kit). Khi bạn đăng nhập, máy chủ lưu email, tên hiển thị (nếu có), mật khẩu đã mã hóa, từ vựng và ảnh flashcard (đã thu nhỏ) của bạn; chỉ tài khoản của bạn xem được. Chưa đăng nhập thì ảnh chỉ nằm trên máy này. Số liệu sử dụng được gửi ẩn danh, không gắn với tài khoản.
+            Ảnh bạn chụp chỉ lưu trên điện thoại. Nhận diện vật thể chạy ngay trên máy (Google ML Kit). Khi bạn đăng nhập, máy chủ lưu email, tên hiển thị (nếu có), mật khẩu đã mã hóa, từ vựng và ảnh flashcard của bạn; chỉ tài khoản của bạn xem được. Chưa đăng nhập thì ảnh chỉ nằm trên máy này. Số liệu sử dụng được gửi ẩn danh, không gắn với tài khoản.
           </Text>
         </Card>
 
@@ -166,7 +166,7 @@ export default function SettingsScreen({ navigation }: TabScreenProps<'Settings'
         </Card>
 
         <Text style={[font.muted, { textAlign: 'center', marginTop: spacing.xl }]}>
-          Scanlinguo v{APP_VERSION} · Nhóm Scanlinguo-L01VNexus{'\n'}{API_URL || 'Chưa cấu hình máy chủ'}
+          Scanlinguo v{APP_VERSION} · Nhóm L01_VNexus{'\n'}{API_URL || 'Chưa cấu hình máy chủ'}
         </Text>
       </ScrollView>
     </SafeAreaView>
